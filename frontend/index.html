@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小说RAG知识问答系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .upload-section {
+            padding: 30px;
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .upload-area {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .upload-btn {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .upload-btn input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .status-text {
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .status-ready {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .chat-section {
+            padding: 30px;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            max-height: 500px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-user {
+            text-align: right;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 18px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+
+        .message-user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-bot .message-bubble {
+            background: white;
+            color: #333;
+            border: 2px solid #e9ecef;
+        }
+
+        .message-type {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .sources {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f1f3f5;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .sources h4 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .source-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+            font-size: 13px;
+            color: #495057;
+        }
+
+        .reasoning-steps {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e7f5ff;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #0c5460;
+        }
+
+        .reasoning-steps ul {
+            margin-left: 20px;
+            margin-top: 5px;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 10px;
+        }
+
+        .question-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .question-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .examples {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            padding: 8px 15px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 15px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #495057;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-success {
+            border-left: 4px solid #28a745;
+        }
+
+        .toast-error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .statistics {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 小说RAG知识问答系统</h1>
+        </div>
+
+        <div class="main-content">
+            <!-- 上传区域 -->
+            <div class="upload-section">
+                <div class="upload-area">
+                    <!-- <button class="upload-btn" onclick="loadVectorStore()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        📂 加载向量库
+                    </button> -->
+                    <button class="upload-btn">
+                        📤 上传小说
+                        <input type="file" id="fileInput" accept=".txt" onchange="uploadFile(this)">
+                    </button>
+                    <span class="status-text" id="statusText">等待上传小说文件...</span>
+                </div>
+                <div id="statistics" class="statistics" style="display: none;"></div>
+            </div>
+
+            <!-- 对话区域 -->
+            <div class="chat-section">
+                <div class="messages-container" id="messagesContainer">
+                    <div style="text-align: center; color: #6c757d; padding: 40px 20px;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">💬</div>
+                        <p>上传小说后，开始提问吧！</p>
+                        <p style="margin-top: 10px; font-size: 14px;">支持查找、分析、归纳、总结等多种问题类型</p>
+                    </div>
+                </div>
+
+                <!-- 示例问题 -->
+                <div class="examples">
+                    <button class="example-btn" onclick="askExample('主角叫什么名字？')">主角叫什么名字？</button>
+                    <button class="example-btn" onclick="askExample('分析主角的性格特点')">分析主角的性格特点</button>
+                    <button class="example-btn" onclick="askExample('归纳前三章的主要内容')">归纳前三章的主要内容</button>
+                    <button class="example-btn" onclick="askExample('这本小说的主题是什么？')">这本小说的主题是什么？</button>
+                </div>
+
+                <!-- 输入区域 -->
+                <div class="input-section">
+                    <input 
+                        type="text" 
+                        class="question-input" 
+                        id="questionInput" 
+                        placeholder="请输入你的问题..."
+                        onkeypress="handleKeyPress(event)"
+                        disabled
+                    >
+                    <button class="send-btn" id="sendBtn" onclick="sendQuestion()" disabled>
+                        发送
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        // const API_BASE = 'http://192.168.131.70:5000/api';
+        let isProcessing = false;
+
+        // 显示提示消息
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        const SESSION_KEY = 'novel_rag_session_id';
+
+        function getOrCreateSessionId() {
+            let sessionId = localStorage.getItem(SESSION_KEY);
+            if (!sessionId) {
+                sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem(SESSION_KEY, sessionId);
+            }
+            return sessionId;
+        }
+
+        let currentSessionId = getOrCreateSessionId();
+
+
+        // 上传文件
+        async function uploadFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const statusText = document.getElementById('statusText');
+            statusText.textContent = '正在处理小说文件...';
+            statusText.className = 'status-text';
+
+            try {
+                const response = await fetch(`${API_BASE}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    statusText.textContent = `✓ ${file.name} 已上传并处理完成`;
+                    statusText.className = 'status-text status-ready';
+                    
+                    // 显示统计信息
+                    const stats = data.statistics;
+                    const statsDiv = document.getElementById('statistics');
+                    statsDiv.innerHTML = `
+                        <strong>文档统计：</strong>
+                        共 ${stats.total_chunks} 个文本块，
+                        ${stats.total_characters} 个字符，
+                        ${stats.chapters} 个章节
+                    `;
+                    statsDiv.style.display = 'block';
+
+                    // 启用输入
+                    document.getElementById('questionInput').disabled = false;
+                    document.getElementById('sendBtn').disabled = false;
+
+                    // 清空消息
+                    document.getElementById('messagesContainer').innerHTML = '';
+
+                    showToast('小说上传成功！可以开始提问了');
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                statusText.textContent = '上传失败：' + error.message;
+                statusText.className = 'status-text';
+                showToast('上传失败：' + error.message, 'error');
+            }
+
+            // 重置文件输入
+            input.value = '';
+        }
+
+        // 添加消息到界面
+        function addMessage(text, isUser, data = null) {
+            const container = document.getElementById('messagesContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'message-user' : 'message-bot'}`;
+
+            let html = `<div class="message-bubble">${text}</div>`;
+
+            if (data) {
+                // 添加问题类型
+                const typeNames = {
+                    'search': '查找',
+                    'analyze': '分析',
+                    'summarize': '归纳',
+                    'conclude': '总结'
+                };
+                html += `<div class="message-type">问题类型: ${typeNames[data.question_type] || data.question_type}</div>`;
+
+                // 添加推理步骤
+                if (data.reasoning_steps && data.reasoning_steps.length > 0) {
+                    html += `
+                        <div class="reasoning-steps">
+                            <strong>推理过程：</strong>
+                            <ul>
+                                ${data.reasoning_steps.map(step => `<li>${step}</li>`).join('')}
+                            </ul>
+                        </div>
+                    `;
+                }
+
+                // 添加引用来源
+                if (data.sources && data.sources.length > 0) {
+                    html += `
+                        <div class="sources">
+                            <h4>📖 参考片段：</h4>
+                            ${data.sources.map(source => `<div class="source-item">${source}</div>`).join('')}
+                        </div>
+                    `;
+                }
+            }
+
+            messageDiv.innerHTML = html;
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 发送问题
+        async function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+
+            if (!question || isProcessing) return;
+
+            // 添加用户消息
+            addMessage(question, true);
+            input.value = '';
+
+            // 禁用输入
+            isProcessing = true;
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+
+            try {
+                const response = await fetch(`${API_BASE}/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question,
+                        session_id: currentSessionId
+                    })
+
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    addMessage(result.data.answer, false, result.data);
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                addMessage('抱歉，处理您的问题时出错了：' + error.message, false);
+                showToast('查询失败：' + error.message, 'error');
+            } finally {
+                // 恢复输入
+                isProcessing = false;
+                sendBtn.disabled = false;
+                sendBtn.textContent = '发送';
+                input.focus();
+            }
+        }
+
+        // 处理回车键
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendQuestion();
+            }
+        }
+
+        // 点击示例问题
+        function askExample(question) {
+            const input = document.getElementById('questionInput');
+            if (input.disabled) {
+                showToast('请先上传小说文件', 'error');
+                return;
+            }
+            input.value = question;
+            input.focus();
+        }
+
+        // 页面加载时检查状态
+        window.onload = async function() {
+            try {
+                const response = await fetch(`${API_BASE}/status`);
+                const result = await response.json();
+
+                if (result.status === 'success' && result.data.ready) {
+                    const statusText = document.getElementById('statusText');
+                    statusText.textContent = '✓ 系统已就绪，可以开始提问';
+                    statusText.className = 'status-text status-ready';
+
+                    document.getElementById('questionInput').disabled = false;
+                    document.getElementById('sendBtn').disabled = false;
+                    document.getElementById('messagesContainer').innerHTML = '';
+                }
+            } catch (error) {
+                console.error('获取状态失败:', error);
+            }
+        };
+
+        // 加载向量存储
+        async function loadVectorStore() {
+            const statusText = document.getElementById('statusText');
+            statusText.textContent = '正在加载向量库...';
+            statusText.className = 'status-text';
+ 
+            try {
+                const response = await fetch(`${API_BASE}/load`, {
+                    method: 'POST'
+                });
+ 
+                const data = await response.json();
+ 
+                if (data.status === 'success') {
+                    statusText.textContent = '✓ 向量库加载成功';
+                    statusText.className = 'status-text status-ready';
+                    
+                    // 显示统计信息
+                    const stats = data.statistics;
+                    const statsDiv = document.getElementById('statistics');
+                    statsDiv.innerHTML = `
+                        <strong>向量库统计：</strong>
+                        共 ${stats.total_vectors} 个向量，
+                        ${stats.total_chunks} 个文本块，
+                        维度: ${stats.dimension}
+                    `;
+                    statsDiv.style.display = 'block';
+ 
+                    // 启用输入
+                    document.getElementById('questionInput').disabled = false;
+                    document.getElementById('sendBtn').disabled = false;
+                    document.getElementById('messagesContainer').innerHTML = '';
+ 
+                    showToast('向量库加载成功！可以开始提问了');
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                statusText.textContent = '加载失败：' + error.message;
+                statusText.className = 'status-text';
+                showToast('加载失败：' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
